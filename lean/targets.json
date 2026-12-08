@@ -9,5 +9,33 @@
   "harness_revision": "e23bd358a985e46c85333ec5d51cdba90b7c58e2",
   "repository": "lean4human/L4H-20261208-130837-903F-SikoraQuestion95BipartiteJoinPaintThreshold",
   "schema": "mathesis.paper-targets.v1",
-  "targets": {}
+  "targets": {
+    "proposition": {
+      "kind": "open-question",
+      "reading": {
+        "en": {
+          "statement": "For every positive integer $m$, let $T(m)$ be the least nonnegative integer $k$ such that $\\chi_P(K_{m,m}\\vee K_k)=k+2$, where $\\chi_P$ is the paint number. Determine the order of growth of $T(m)$. In particular, establish that $T(m)=\\Theta(m)$.\n\nMore explicitly, the minimum is attained for every $m\\ge 1$, and there are positive integers $A,B,N$ such that $m\\le A\\,T(m)$ and $T(m)\\le Bm$ for every $m\\ge N$.",
+          "title": "Sikora’s Question 9.5 on the painting threshold of a balanced complete bipartite join",
+          "value": "The threshold counts how many universal vertices are needed before the joined graph can be painted online with exactly its chromatic number of tokens. A two-sided linear estimate determines the scale of that requirement as the two independent parts grow."
+        },
+        "zh": {
+          "statement": "对每个正整数 $m$，令 $T(m)$ 为满足 $\\chi_P(K_{m,m}\\vee K_k)=k+2$ 的最小非负整数 $k$，其中 $\\chi_P$ 为在线涂色数。确定 $T(m)$ 的增长阶，特别是证明 $T(m)=\\Theta(m)$。\n\n具体而言，每个 $m\\ge 1$ 都能取得该最小值，且存在正整数 $A,B,N$，使得对每个 $m\\ge N$ 都有 $m\\le A\\,T(m)$ 和 $T(m)\\le Bm$。",
+          "title": "Sikora 问题 9.5：平衡完全二部图联结团后的在线涂色阈值",
+          "value": "这个阈值衡量需要加入多少个全邻顶点，才能用恰等于联结图色数的筹码数完成在线涂色。双侧线性界确定了两侧独立部增大时这一需求的增长尺度。"
+        }
+      },
+      "source": {
+        "authors": [
+          "Witold Sikora"
+        ],
+        "locator": "arXiv:2611.37757v1, §9, Question 9.5, p. 21. See §1, p. 1, for graph join and the paint number.",
+        "path": "README.md",
+        "prior_credit": "Witold Sikora posed Question 9.5 and deduced the upper bound floor((m − 1)²/2) from Theorem 1.1 and the comparison of the paint number with the Alon–Tarsi number.",
+        "revision": "092d893f79e499b09a8c9754748072303100b020",
+        "sha256": "ef8fc3e483ac177669de21915b1e04b2a837f48e516e8ff4b4aab75565703372"
+      },
+      "state": "preparing",
+      "target_digest": "4bdcccae4678ee31cacff0ac3877d6af2059902dc9fa511f7a364f5c7a476c8a"
+    }
+  }
 }
