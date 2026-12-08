@@ -1,0 +1,93 @@
+{
+  "clauses": [
+    {
+      "excerpt": "The graph $K_{m,m}\\vee K_k$ consists of two independent parts of size $m$ and a clique of size $k$, with every edge between different parts and every edge from the clique to the bipartite graph. The empty graph is allowed as $K_0$. Its chromatic number is $k+2$ for $m\\ge 1$.",
+      "id": "joined-graph",
+      "lean_fragment": "def sikoraPaintGraph {r : ℕ} (sizes : Fin r → ℕ) : SimpleGraph (SikoraPaintVertex sizes) :=\n  SimpleGraph.completeMultipartiteGraph (fun i => Fin (sizes i))",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "With initial token budget $n$, every vertex starts unpainted with $n$ tokens. In each round Lister marks a nonempty set of unpainted vertices and removes one token from each marked vertex. Painter permanently paints any independent subset of the marked vertices, including the empty subset. Painter loses if an unpainted vertex has no tokens after the reply, and wins when all vertices are painted. The paint number $\\chi_P$ is the least uniform initial budget for which Painter has a winning strategy.",
+      "id": "painting-game",
+      "lean_fragment": "def sikoraPaintSafe (p : SikoraPaintPosition sizes) : Prop :=\n  ∀ v ∈ p.remaining, 0 < p.tokens v\n\ninstance (p : SikoraPaintPosition sizes) : Decidable (sikoraPaintSafe p) := by\n  unfold sikoraPaintSafe\n  infer_instance\n\ndef sikoraPaintMark (p : SikoraPaintPosition sizes) (marked : Finset (SikoraPaintVertex sizes)) :\n    Prop :=\n  marked.Nonempty ∧ marked ⊆ p.remaining\n\ndef sikoraPaintGraph {r : ℕ} (sizes : Fin r → ℕ) : SimpleGraph (SikoraPaintVertex sizes) :=\n  SimpleGraph.completeMultipartiteGraph (fun i => Fin (sizes i))\n\ndef sikoraPaintReply (marked painted : Finset (SikoraPaintVertex sizes)) : Prop :=\n  painted ⊆ marked ∧ ∀ v ∈ painted, ∀ w ∈ painted, ¬ (sikoraPaintGraph sizes).Adj v w\n\ndef sikoraPaintNext (p : SikoraPaintPosition sizes)\n    (marked painted : Finset (SikoraPaintVertex sizes)) : SikoraPaintPosition sizes where\n  remaining := p.remaining \\ painted\n  tokens v := if v ∈ marked then p.tokens v - 1 else p.tokens v\n\ndef sikoraPaintBudget (p : SikoraPaintPosition sizes) : ℕ :=\n  ∑ v : SikoraPaintVertex sizes, if v ∈ p.remaining then p.tokens v else 0\n\ndef sikoraPaintRound (q p : SikoraPaintPosition sizes) : Prop :=\n  sikoraPaintSafe p ∧ ∃ marked painted,\n    sikoraPaintMark p marked ∧ sikoraPaintReply marked painted ∧\n      q = sikoraPaintNext p marked painted\n\ntheorem sikoraPaintRound_wellFounded : WellFounded (sikoraPaintRound (sizes := sizes)) := by\n  apply (measure sikoraPaintBudget).wf.mono\n  rintro _ p ⟨safe, marked, painted, legalMark, _, rfl⟩\n  change sikoraPaintBudget (sikoraPaintNext p marked painted) < sikoraPaintBudget p\n  unfold sikoraPaintBudget\n  apply Finset.sum_lt_sum\n  · intro v _\n    by_cases remaining : v ∈ p.remaining\n    · by_cases removed : v ∈ painted\n      · simp [sikoraPaintNext, remaining, removed]\n      · by_cases hit : v ∈ marked <;> simp [sikoraPaintNext, remaining, removed, hit]\n    · simp [sikoraPaintNext, remaining]\n  · obtain ⟨v, hit⟩ := legalMark.1\n    have remaining := legalMark.2 hit\n    have positive := safe v remaining\n    refine ⟨v, Finset.mem_univ _, ?_⟩\n    by_cases removed : v ∈ painted\n    · simpa [sikoraPaintNext, remaining, removed] using positive\n    · simp [sikoraPaintNext, remaining, removed, hit, positive]\n\n/-- With no vertices left, every legal mark has a reply vacuously.\nA vertex may be painted with its last token because safety applies after the reply. -/\ndef sikoraPaintWinning (p : SikoraPaintPosition sizes) : Prop :=\n  sikoraPaintRound_wellFounded.fix\n    (fun p recurse => if safe : sikoraPaintSafe p then\n      ∀ marked, (legalMark : sikoraPaintMark p marked) →\n        ∃ painted : {painted // sikoraPaintReply marked painted},\n          recurse (sikoraPaintNext p marked painted.val)\n            ⟨safe, marked, painted.val, legalMark, painted.property, rfl⟩\n      else False) p",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "For every positive integer $m$, let $T(m)$ be the least nonnegative integer $k$ such that $\\chi_P(K_{m,m}\\vee K_k)=k+2$, where $\\chi_P$ is the paint number. Determine the order of growth of $T(m)$. In particular, establish that $T(m)=\\Theta(m)$.",
+      "id": "least-successful-size",
+      "lean_fragment": "def sikoraPaintParts (m k : ℕ) (i : Fin (k + 2)) : ℕ :=\n  if i.val < 2 then m else 1\n\nnoncomputable def sikoraPaintNumber (m k : ℕ) : ℕ :=\n  sInf {n | sikoraPaintWinning (⟨Finset.univ, fun _ => n⟩ :\n    SikoraPaintPosition (sikoraPaintParts m k))}\n\n/-- Sikora's Question 9.5. Every positive side size has a least successful clique size,\nand those least sizes grow linearly. Writing the lower bound as m ≤ A * k avoids division. -/\ndef wishpool_target_prop : Prop :=\n  ∃ A B N : ℕ, 0 < A ∧ 0 < B ∧ 0 < N ∧\n    ∀ m : ℕ, 0 < m →\n      ∃ k : ℕ, IsLeast {j : ℕ | sikoraPaintNumber m j = j + 2} k ∧\n        (N ≤ m → m ≤ A * k ∧ k ≤ B * m)",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "More explicitly, the minimum is attained for every $m\\ge 1$, and there are positive integers $A,B,N$ such that $m\\le A\\,T(m)$ and $T(m)\\le Bm$ for every $m\\ge N$.",
+      "id": "linear-order",
+      "lean_fragment": "def wishpool_target_prop : Prop :=\n  ∃ A B N : ℕ, 0 < A ∧ 0 < B ∧ 0 < N ∧\n    ∀ m : ℕ, 0 < m →\n      ∃ k : ℕ, IsLeast {j : ℕ | sikoraPaintNumber m j = j + 2} k ∧\n        (N ≤ m → m ≤ A * k ∧ k ≤ B * m)",
+      "source": "README.md"
+    }
+  ],
+  "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+  },
+  "kind": "open-question",
+  "producer_operation": "site-publication-092d893f79e499b09a8c9754748072303100b020",
+  "reading": {
+    "en": {
+      "contribution": "The target asks for the attained minimum at every positive side size and matching linear upper and lower growth estimates.",
+      "credit": "Witold Sikora posed Question 9.5 in arXiv:2611.37757v1, §9, p. 21 (27 November 2026). Version 2 repeats it on p. 24. Theorem 1.1 of Sikora’s paper and χ ≤ χ_P ≤ AT give the upper bound floor((m−1)²/2). Bradshaw and Zeng, §1.1, give the token-game convention. The fixed TrureTuring theorem PaintGame.sikora_question_9_5 at 6a8f937d37846efcc7c664305f7b5038f5239c57 supplies the linear estimates, and the Lean4Human adapter transports them to the portal model.",
+      "motivation": "Joining a clique asks how many universal vertices are needed to make the online painting budget equal the chromatic number.",
+      "statement": "For every positive integer $m$, let $T(m)$ be the least nonnegative integer $k$ such that $\\chi_P(K_{m,m}\\vee K_k)=k+2$, where $\\chi_P$ is the paint number. Determine the order of growth of $T(m)$. In particular, establish that $T(m)=\\Theta(m)$.\n\nMore explicitly, the minimum is attained for every $m\\ge 1$, and there are positive integers $A,B,N$ such that $m\\le A\\,T(m)$ and $T(m)\\le Bm$ for every $m\\ge N$.",
+      "title": "Sikora’s Question 9.5 on the painting threshold of a balanced complete bipartite join"
+    },
+    "zh": {
+      "contribution": "形式化对每个正边部大小要求取得最小团大小，并用统一的上下界刻画其线性增长阶。",
+      "credit": "Witold Sikora 在 arXiv:2611.37757v1 第 21 页提出问题 9.5，并由定理 1.1 与在线涂色数的比较不等式得到二次上界。v2 第 24 页保留原问。Bradshaw 与 Zeng 第 1.1 节给出筹码游戏约定。线性界归功于固定版本的 TrureTuring 定理，Lean4Human 适配证明两个游戏模型的在线涂色数相等。",
+      "motivation": "将平衡完全二部图与团联结，可以衡量要使在线涂色数等于色数，需要加入多少个全邻顶点。",
+      "statement": "对每个正整数 $m$，令 $T(m)$ 为满足 $\\chi_P(K_{m,m}\\vee K_k)=k+2$ 的最小非负整数 $k$，其中 $\\chi_P$ 为在线涂色数。确定 $T(m)$ 的增长阶，特别是证明 $T(m)=\\Theta(m)$。\n\n具体而言，每个 $m\\ge 1$ 都能取得该最小值，且存在正整数 $A,B,N$，使得对每个 $m\\ge N$ 都有 $m\\le A\\,T(m)$ 和 $T(m)\\le Bm$。",
+      "title": "Sikora 问题 9.5：平衡完全二部图联结团后的在线涂色阈值"
+    }
+  },
+  "repository": "lean4human/L4H-20261208-130837-903F-SikoraQuestion95BipartiteJoinPaintThreshold",
+  "review_scope": {
+    "boundary_cases": "At k = 0 the graph is K_{m,m}. At m = 1 it is a clique and T(1) = 0. A vertex painted with its last token is safe, and the empty remaining set wins. The asymptotic inequalities are required for m ≥ N.",
+    "correspondence": {
+      "conclusion": "For every m > 0 the successful sizes have an attained least element T(m). Positive constants A, B and N give m ≤ A T(m) and T(m) ≤ Bm for every m ≥ N.",
+      "correspondence": "Taking integer ceilings of the reciprocal lower coefficient and the upper coefficient gives the stated natural-number constants without changing the Θ(m) assertion. IsLeast selects the same minimum as in the paper.",
+      "definitions": "The graph is complete multipartite with two size-m parts and k singleton parts. The painting game recurses by legal rounds with strictly decreasing remaining token budget. The paint number is the least uniform winning budget.",
+      "hypotheses": "Positive natural side size m and nonnegative natural clique size k, including k = 0.",
+      "reviewer": "site-review-UWjmL5ta6uYtCL-PdLUVQXsB2hLJsGuiCxEGC_Q7MDY",
+      "scope": "Witold Sikora posed Question 9.5 in arXiv:2611.37757v1, §9, p. 21 (27 November 2026). Version 2 repeats it on p. 24. Theorem 1.1 of Sikora’s paper and χ ≤ χ_P ≤ AT give the upper bound floor((m−1)²/2). Bradshaw and Zeng, §1.1, give the token-game convention. The fixed TrureTuring theorem PaintGame.sikora_question_9_5 at 6a8f937d37846efcc7c664305f7b5038f5239c57 supplies the linear estimates, and the Lean4Human adapter transports them to the portal model.",
+      "source_statement": "Sikora asks for the order of magnitude of the least k such that χ_P(K_{m,m} ∨ K_k) = k + 2 and asks whether it is linear in m."
+    },
+    "dependencies": "Target.lean imports Mathlib only. The proof adapter uses the pinned PaintThreshold module and proves equivalence of winning states and equality of the least uniform winning budgets.",
+    "domains": "Positive natural side size m and nonnegative natural clique size k, including k = 0.",
+    "nonvacuity": "Every finite graph is paintable with a uniform budget equal to its order by painting one marked vertex in each round. Sikora’s upper bound gives a successful clique size for every m ≥ 1. The fixed TrureTuring proof independently constructs one at k = 42m.",
+    "preparer": "site-publication-092d893f79e499b09a8c9754748072303100b020",
+    "reviewer": "site-review-UWjmL5ta6uYtCL-PdLUVQXsB2hLJsGuiCxEGC_Q7MDY",
+    "source_sha256": "ef8fc3e483ac177669de21915b1e04b2a837f48e516e8ff4b4aab75565703372",
+    "target_digest": "4bdcccae4678ee31cacff0ac3877d6af2059902dc9fa511f7a364f5c7a476c8a"
+  },
+  "schema": "mathesis.paper-target-proposal.v1",
+  "source": {
+    "authors": [
+      "Witold Sikora"
+    ],
+    "locator": "arXiv:2611.37757v1, §9, Question 9.5, p. 21. See §1, p. 1, for graph join and the paint number.",
+    "path": "README.md",
+    "prior_credit": "Witold Sikora posed Question 9.5 and deduced the upper bound floor((m − 1)²/2) from Theorem 1.1 and the comparison of the paint number with the Alon–Tarsi number.",
+    "revision": "092d893f79e499b09a8c9754748072303100b020",
+    "sha256": "ef8fc3e483ac177669de21915b1e04b2a837f48e516e8ff4b4aab75565703372"
+  },
+  "source_digest": "ef8fc3e483ac177669de21915b1e04b2a837f48e516e8ff4b4aab75565703372",
+  "sources": {
+    "README.md": {
+      "sha256": "ef8fc3e483ac177669de21915b1e04b2a837f48e516e8ff4b4aab75565703372"
+    }
+  },
+  "target": {
+    "lean": "import Mathlib.Algebra.Order.BigOperators.Group.Finset\nimport Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex\nimport Mathlib.Data.Fintype.Sigma\n\n/-- A vertex consists of a part index and a vertex within that part. -/\nabbrev SikoraPaintVertex {r : ℕ} (sizes : Fin r → ℕ) := Σ i : Fin r, Fin (sizes i)\n\nstructure SikoraPaintPosition {r : ℕ} (sizes : Fin r → ℕ) where\n  remaining : Finset (SikoraPaintVertex sizes)\n  tokens : SikoraPaintVertex sizes → ℕ\n\nopen scoped BigOperators\n\nvariable {r : ℕ} {sizes : Fin r → ℕ}\n\ndef sikoraPaintSafe (p : SikoraPaintPosition sizes) : Prop :=\n  ∀ v ∈ p.remaining, 0 < p.tokens v\n\ninstance (p : SikoraPaintPosition sizes) : Decidable (sikoraPaintSafe p) := by\n  unfold sikoraPaintSafe\n  infer_instance\n\ndef sikoraPaintMark (p : SikoraPaintPosition sizes) (marked : Finset (SikoraPaintVertex sizes)) :\n    Prop :=\n  marked.Nonempty ∧ marked ⊆ p.remaining\n\ndef sikoraPaintGraph {r : ℕ} (sizes : Fin r → ℕ) : SimpleGraph (SikoraPaintVertex sizes) :=\n  SimpleGraph.completeMultipartiteGraph (fun i => Fin (sizes i))\n\ndef sikoraPaintReply (marked painted : Finset (SikoraPaintVertex sizes)) : Prop :=\n  painted ⊆ marked ∧ ∀ v ∈ painted, ∀ w ∈ painted, ¬ (sikoraPaintGraph sizes).Adj v w\n\ndef sikoraPaintNext (p : SikoraPaintPosition sizes)\n    (marked painted : Finset (SikoraPaintVertex sizes)) : SikoraPaintPosition sizes where\n  remaining := p.remaining \\ painted\n  tokens v := if v ∈ marked then p.tokens v - 1 else p.tokens v\n\ndef sikoraPaintBudget (p : SikoraPaintPosition sizes) : ℕ :=\n  ∑ v : SikoraPaintVertex sizes, if v ∈ p.remaining then p.tokens v else 0\n\ndef sikoraPaintRound (q p : SikoraPaintPosition sizes) : Prop :=\n  sikoraPaintSafe p ∧ ∃ marked painted,\n    sikoraPaintMark p marked ∧ sikoraPaintReply marked painted ∧\n      q = sikoraPaintNext p marked painted\n\ntheorem sikoraPaintRound_wellFounded : WellFounded (sikoraPaintRound (sizes := sizes)) := by\n  apply (measure sikoraPaintBudget).wf.mono\n  rintro _ p ⟨safe, marked, painted, legalMark, _, rfl⟩\n  change sikoraPaintBudget (sikoraPaintNext p marked painted) < sikoraPaintBudget p\n  unfold sikoraPaintBudget\n  apply Finset.sum_lt_sum\n  · intro v _\n    by_cases remaining : v ∈ p.remaining\n    · by_cases removed : v ∈ painted\n      · simp [sikoraPaintNext, remaining, removed]\n      · by_cases hit : v ∈ marked <;> simp [sikoraPaintNext, remaining, removed, hit]\n    · simp [sikoraPaintNext, remaining]\n  · obtain ⟨v, hit⟩ := legalMark.1\n    have remaining := legalMark.2 hit\n    have positive := safe v remaining\n    refine ⟨v, Finset.mem_univ _, ?_⟩\n    by_cases removed : v ∈ painted\n    · simpa [sikoraPaintNext, remaining, removed] using positive\n    · simp [sikoraPaintNext, remaining, removed, hit, positive]\n\n/-- With no vertices left, every legal mark has a reply vacuously.\nA vertex may be painted with its last token because safety applies after the reply. -/\ndef sikoraPaintWinning (p : SikoraPaintPosition sizes) : Prop :=\n  sikoraPaintRound_wellFounded.fix\n    (fun p recurse => if safe : sikoraPaintSafe p then\n      ∀ marked, (legalMark : sikoraPaintMark p marked) →\n        ∃ painted : {painted // sikoraPaintReply marked painted},\n          recurse (sikoraPaintNext p marked painted.val)\n            ⟨safe, marked, painted.val, legalMark, painted.property, rfl⟩\n      else False) p\n\n/-- The first two parts have size m, and the k singleton parts form the joined clique. -/\ndef sikoraPaintParts (m k : ℕ) (i : Fin (k + 2)) : ℕ :=\n  if i.val < 2 then m else 1\n\nnoncomputable def sikoraPaintNumber (m k : ℕ) : ℕ :=\n  sInf {n | sikoraPaintWinning (⟨Finset.univ, fun _ => n⟩ :\n    SikoraPaintPosition (sikoraPaintParts m k))}\n\n/-- Sikora's Question 9.5. Every positive side size has a least successful clique size,\nand those least sizes grow linearly. Writing the lower bound as m ≤ A * k avoids division. -/\ndef wishpool_target_prop : Prop :=\n  ∃ A B N : ℕ, 0 < A ∧ 0 < B ∧ 0 < N ∧\n    ∀ m : ℕ, 0 < m →\n      ∃ k : ℕ, IsLeast {j : ℕ | sikoraPaintNumber m j = j + 2} k ∧\n        (N ≤ m → m ≤ A * k ∧ k ≤ B * m)\n",
+    "state": "preparing",
+    "target_digest": "4bdcccae4678ee31cacff0ac3877d6af2059902dc9fa511f7a364f5c7a476c8a"
+  },
+  "target_id": "proposition"
+}

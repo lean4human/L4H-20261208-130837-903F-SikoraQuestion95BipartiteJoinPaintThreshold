@@ -24,6 +24,30 @@
           "value": "这个阈值衡量需要加入多少个全邻顶点，才能用恰等于联结图色数的筹码数完成在线涂色。双侧线性界确定了两侧独立部增大时这一需求的增长尺度。"
         }
       },
+      "review": {
+        "boundary_cases": "At k = 0 the graph is K_{m,m}. At m = 1 it is a clique and T(1) = 0. A vertex painted with its last token is safe, and the empty remaining set wins. The asymptotic inequalities are required for m ≥ N.",
+        "correspondence": {
+          "conclusion": "For every m > 0 the successful sizes have an attained least element T(m). Positive constants A, B and N give m ≤ A T(m) and T(m) ≤ Bm for every m ≥ N.",
+          "correspondence": "Taking integer ceilings of the reciprocal lower coefficient and the upper coefficient gives the stated natural-number constants without changing the Θ(m) assertion. IsLeast selects the same minimum as in the paper.",
+          "definitions": "The graph is complete multipartite with two size-m parts and k singleton parts. The painting game recurses by legal rounds with strictly decreasing remaining token budget. The paint number is the least uniform winning budget.",
+          "hypotheses": "Positive natural side size m and nonnegative natural clique size k, including k = 0.",
+          "reviewer": "site-review-UWjmL5ta6uYtCL-PdLUVQXsB2hLJsGuiCxEGC_Q7MDY",
+          "scope": "Witold Sikora posed Question 9.5 in arXiv:2611.37757v1, §9, p. 21 (27 November 2026). Version 2 repeats it on p. 24. Theorem 1.1 of Sikora’s paper and χ ≤ χ_P ≤ AT give the upper bound floor((m−1)²/2). Bradshaw and Zeng, §1.1, give the token-game convention. The fixed TrureTuring theorem PaintGame.sikora_question_9_5 at 6a8f937d37846efcc7c664305f7b5038f5239c57 supplies the linear estimates, and the Lean4Human adapter transports them to the portal model.",
+          "source_statement": "Sikora asks for the order of magnitude of the least k such that χ_P(K_{m,m} ∨ K_k) = k + 2 and asks whether it is linear in m."
+        },
+        "dependencies": "Target.lean imports Mathlib only. The proof adapter uses the pinned PaintThreshold module and proves equivalence of winning states and equality of the least uniform winning budgets.",
+        "domains": "Positive natural side size m and nonnegative natural clique size k, including k = 0.",
+        "evidence": {
+          "audit_sha256": "64121984a20d4f331c266ff37a0433d6e77d772b2f0a15486610ff633e448ac6",
+          "owner_pull_request": 1,
+          "proposal_sha256": "f7e61f548d216d775232659263c45aaf9ef52c52feb93bff9c9dfa0e315f54dd"
+        },
+        "nonvacuity": "Every finite graph is paintable with a uniform budget equal to its order by painting one marked vertex in each round. Sikora’s upper bound gives a successful clique size for every m ≥ 1. The fixed TrureTuring proof independently constructs one at k = 42m.",
+        "preparer": "site-publication-092d893f79e499b09a8c9754748072303100b020",
+        "reviewer": "site-review-UWjmL5ta6uYtCL-PdLUVQXsB2hLJsGuiCxEGC_Q7MDY",
+        "source_sha256": "ef8fc3e483ac177669de21915b1e04b2a837f48e516e8ff4b4aab75565703372",
+        "target_digest": "4bdcccae4678ee31cacff0ac3877d6af2059902dc9fa511f7a364f5c7a476c8a"
+      },
       "source": {
         "authors": [
           "Witold Sikora"
@@ -34,7 +58,7 @@
         "revision": "092d893f79e499b09a8c9754748072303100b020",
         "sha256": "ef8fc3e483ac177669de21915b1e04b2a837f48e516e8ff4b4aab75565703372"
       },
-      "state": "preparing",
+      "state": "ready",
       "target_digest": "4bdcccae4678ee31cacff0ac3877d6af2059902dc9fa511f7a364f5c7a476c8a"
     }
   }
